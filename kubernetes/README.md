@@ -374,6 +374,7 @@ kubectl get nodes
 ### Storage Requirements (if using harmony-storage)
 - **AWS**: EKS cluster with EFS CSI driver addon
 - **Azure**: AKS cluster with Azure Files CSI driver (when available)
+- Harmony 6.0.0.3 and later run as UID/GID 711 (`cleosvc`). File storage must be writable by that user before `harmony-init` runs.
 
 ### Network Requirements
 - Load balancer support in your Kubernetes cluster
@@ -1017,6 +1018,37 @@ kubectl rollout status statefulset harmony -n harmony
 ./scripts/health-check.sh --namespace harmony
 ```
 
+#### Upgrade from a Root Image
+Images 6.0.0.3 and later run as `cleosvc` (UID/GID 711) instead of root. Files written by earlier images are owned by root, so make them writable by the new user once, while Harmony is stopped. The license and secrets don't change; don't rerun `harmony-init`.
+
+```bash
+# 1. Record the replica count
+helm get values harmony-runtime -n harmony --all | grep replicas
+
+# 2. Stop Harmony
+kubectl scale statefulset harmony --replicas=0 -n harmony
+kubectl wait --for=delete pod -l app=harmony -n harmony --timeout=300s
+
+# 3. Storage admin: give the system folder to the run-as user (711:711 by default,
+#    or the UID:GID from global.podSecurityContext). Run as root where the share is
+#    mounted, or on the NFS server if root squash is enabled.
+chown -R 711:711 /<rootPath>/<systemName>
+
+# 4. Upgrade, restoring the replica count
+helm upgrade harmony-runtime ./harmony-run -n harmony \
+  --set harmony.image.tag="NEW_VERSION" \
+  --set harmony.statefulset.replicas=2 \
+  --reuse-values
+kubectl rollout status statefulset harmony -n harmony
+
+# 5. Verify the user and storage access (path is persistence.mountPath/<systemName>)
+kubectl exec harmony-1 -n harmony -- id
+kubectl exec harmony-1 -n harmony -- sh -c 'touch /shared-config/System1/.w && rm /shared-config/System1/.w && echo OK'
+```
+
+> [!IMPORTANT]
+> If step 3 is skipped, pods can show `Ready` while Harmony can't write to storage. Run a test transfer before resuming traffic.
+
 #### Scale Deployment
 ```bash
 # Scale up
@@ -1344,6 +1376,7 @@ kubectl describe job harmony-init -n harmony
 - Invalid license file or verification code
 - Incorrect secret format or missing required fields
 - PVC not mounted correctly
+- Storage not writable by the container user (UID/GID 711 by default)
 - Timeout due to slow initialization
 
 **Fix:**
@@ -1570,6 +1603,17 @@ telnet LOAD_BALANCER_IP 22    # SFTP
 - Verify security groups/firewall rules allow traffic
 - Check that protocols are enabled in Harmony admin console
 
+#### 10. "System must be initialized before running as a cluster"
+
+**Symptom:** `harmony-run` pods restart and the log shows `System must be initialized before running as a cluster.`
+
+**Cause:** The runtime can't find the system's key file (`conf/vlk.json`) in the config repository. `harmony-init` creates it.
+
+**Fix:**
+- Confirm `harmony-init` completed (`kubectl get job harmony-init -n harmony`). If it failed, fix the cause (often storage not writable by UID 711), then uninstall and reinstall the `harmony-init` chart.
+- Confirm both charts use the same `systemName`, `cleo-config-repo` secret, `persistence.mountPath`, and `global.podSecurityContext`.
+- On an existing system, don't rerun `harmony-init`. Check that the run-as user can read the config repository folder.
+
 ### Debugging Commands
 
 **Quick diagnostics:**
@@ -1672,6 +1716,8 @@ helm upgrade harmony-runtime ./harmony-run -n harmony \
   --set harmony.image.tag="2.0.0" \
   --reuse-values
 ```
+
+Upgrading from a root image (6.0.0.2 or earlier)? See [Upgrade from a Root Image](#upgrade-from-a-root-image).
 
 ### Scaling and Performance
 
@@ -1933,6 +1979,7 @@ Migration steps:
 ## Important Considerations
 
 ### Security
+- Harmony 6.0.0.3 and later run as non-root user `cleosvc` (UID/GID 711). To use a different user or group, set `global.podSecurityContext` in both charts (see `harmony-run/values.example.yaml`).
 - All secrets contain sensitive data and should be encrypted at rest
 - Use RBAC to restrict access to the harmony namespace
 - Consider external secret management systems for production

@@ -9,6 +9,16 @@ global:
   # Target namespace for deployment
   namespace: harmony
 
+  # Pod user and group. Must match podSecurityContext in the harmony-run values file.
+  # Empty ({}) runs as the image default user, cleosvc (UID 711, GID 711).
+  # See harmony-run/values.example.yaml for user-only, group-only, and both examples.
+  podSecurityContext: {}
+  # Example (default user, enforced as non-root):
+  #   podSecurityContext:
+  #     runAsNonRoot: true
+  #     runAsUser: 711
+  #     runAsGroup: 711
+
 # Harmony initialization configuration
 harmonyInit:
   # Container image configuration
@@ -35,6 +45,10 @@ harmonyInit:
     # Mount point for secrets inside the container
     # Default is fine for most use cases
     secretsMountPoint: "/var/secrets"
+
+    # Permissions mask for files Harmony creates. Must match harmony-run.
+    # Leave empty for the image default (0022). Must be quoted, e.g. "0002".
+    umask: ""
 
   # Secret volumes to mount
   # All secrets must exist in the namespace before installing this chart
