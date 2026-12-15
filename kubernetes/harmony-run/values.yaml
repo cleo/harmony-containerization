@@ -6,6 +6,9 @@ global:
   namespace: harmony
   # Target platform (REQUIRED: aws, azure, or gcp)
   platform: ""
+  # Pod securityContext (runAsUser, runAsGroup, ...). Empty uses the image default user.
+  # Use the same value in harmony-init. See values.example.yaml.
+  podSecurityContext: {}
 
 # Harmony application configuration
 harmony:
@@ -29,6 +32,9 @@ harmony:
     systemName: System1
     # CLEO_SECRETS_MOUNT_POINT: the location of the secrets
     secretsMountPoint: /var/secrets
+    # CLEO_UMASK: permissions mask for files Harmony creates (quoted, e.g. "0002").
+    # Empty uses the image default (0022).
+    umask: ""
 
   # Resource configuration
   resources:

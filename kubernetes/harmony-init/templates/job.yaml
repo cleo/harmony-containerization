@@ -12,6 +12,10 @@ spec:
       labels:
         {{- include "harmony-init.selectorLabels" . | nindent 8 }}
     spec:
+      {{- with .Values.global.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
       - name: {{ .Values.harmonyInit.image.name }}
         image: "{{ .Values.harmonyInit.image.repository }}:{{ .Values.harmonyInit.image.tag }}"
@@ -22,6 +26,10 @@ spec:
           value: {{ .Values.harmonyInit.env.systemName | quote }}
         - name: CLEO_SECRETS_MOUNT_POINT
           value: {{ .Values.harmonyInit.env.secretsMountPoint | quote }}
+        {{- with .Values.harmonyInit.env.umask }}
+        - name: CLEO_UMASK
+          value: {{ . | quote }}
+        {{- end }}
         volumeMounts:
         - name: initsecrets
           mountPath: {{ .Values.harmonyInit.env.secretsMountPoint }}

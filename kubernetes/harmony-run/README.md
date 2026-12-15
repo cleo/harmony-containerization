@@ -63,6 +63,7 @@ harmony-run/
 | **Global Settings** | | |
 | `global.namespace` | Target namespace for all resources | `harmony` |
 | `global.platform` | **[REQUIRED]** Cloud platform (`aws`, `azure`, or `gcp`) | *None* |
+| `global.podSecurityContext` | Pod `securityContext` (`runAsUser`, `runAsGroup`, `supplementalGroups`, ...). Empty runs as the image user, `cleosvc` (711:711). Use the same value in `harmony-init`. | `{}` |
 | **Image Configuration** | | |
 | `harmony.image.name` | Container name in the pod | `harmony` |
 | `harmony.image.repository` | Docker image repository | `cleodev/harmony` |
@@ -74,6 +75,7 @@ harmony-run/
 | **Environment Variables** | | |
 | `harmony.env.systemName` | Name of this Harmony system (group of instances) | `System1` |
 | `harmony.env.secretsMountPoint` | Location where secrets will be mounted | `/var/secrets` |
+| `harmony.env.umask` | `CLEO_UMASK` for files Harmony creates, quoted (e.g. `"0002"`). Empty uses the image default, `0022`. | `""` |
 | **Resource Configuration** | | |
 | `harmony.resources.requests.memory` | Memory request per instance | `4096Mi` |
 | `harmony.resources.limits.memory` | Memory limit per instance | `8192Mi` |

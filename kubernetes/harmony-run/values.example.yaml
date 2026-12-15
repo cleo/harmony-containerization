@@ -14,6 +14,33 @@ global:
   # This sets platform-specific annotations for optimal load balancer behavior
   platform: aws
 
+  # Pod user and group. Use the same value in the harmony-init values file.
+  # Empty ({}) runs as the image default user, cleosvc (UID 711, GID 711).
+  # The image install folder is owned by 711:711, so the pod must keep UID 711
+  # or group 711 (primary or supplemental).
+  podSecurityContext: {}
+  # Default user, enforced as non-root:
+  #   podSecurityContext:
+  #     runAsNonRoot: true
+  #     runAsUser: 711
+  #     runAsGroup: 711
+  # Different user only:
+  #   podSecurityContext:
+  #     runAsNonRoot: true
+  #     runAsUser: 100222
+  #     runAsGroup: 711
+  # Different group only:
+  #   podSecurityContext:
+  #     runAsNonRoot: true
+  #     runAsUser: 711
+  #     runAsGroup: 7000
+  # Different user and group:
+  #   podSecurityContext:
+  #     runAsNonRoot: true
+  #     runAsUser: 100222
+  #     runAsGroup: 7000
+  #     supplementalGroups: [711]
+
 # Harmony runtime configuration
 harmony:
   # Container image configuration
@@ -42,6 +69,12 @@ harmony:
     
     # Mount point for secrets
     secretsMountPoint: "/var/secrets"
+
+    # Permissions mask for files Harmony creates. Leave empty for the image
+    # default (0022). Set "0002" only when Harmony and another service (such as
+    # Clarify) run as different UIDs and share files through a common group.
+    # Must be quoted.
+    umask: ""
 
   # Resource allocation
   # Adjust based on your workload and monitoring data

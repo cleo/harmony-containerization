@@ -49,6 +49,7 @@ harmony-init/
 |-----------|-------------|---------|
 | **Global Settings** | | |
 | `global.namespace` | Target namespace for all resources | `harmony` |
+| `global.podSecurityContext` | Pod `securityContext` (`runAsUser`, `runAsGroup`, `supplementalGroups`, ...). Empty runs as the image user, `cleosvc` (711:711). Must match `harmony-run`. | `{}` |
 | **Image Configuration** | | |
 | `harmonyInit.image.name` | Container name in the pod | `harmony` |
 | `harmonyInit.image.repository` | Docker image repository | `cleodev/harmony` |
@@ -60,6 +61,7 @@ harmony-init/
 | **Environment Variables** | | |
 | `harmonyInit.env.systemName` | Name of this Harmony system (unique per environment) | `System1` |
 | `harmonyInit.env.secretsMountPoint` | Location where secrets will be mounted | `/var/secrets` |
+| `harmonyInit.env.umask` | `CLEO_UMASK` for files Harmony creates, quoted (e.g. `"0002"`). Empty uses the image default, `0022`. | `""` |
 | **Volume Configuration** | | |
 | `harmonyInit.volumes.secrets.sources` | Array of secret sources to mount | 7 secrets (see below) |
 | **Persistence Configuration** | | |

@@ -37,6 +37,18 @@ Each Harmony node's system log events are stored in real-time into the customer-
 
 **Supported log management systems:** `splunk`, `datadog`
 
+### Database (JDBC) Drivers
+
+Starting with image 6.0.0.3, the `cleodev/harmony` image includes JDBC drivers in `/opt/versalex/lib/ext`, so Harmony can connect to these databases without a custom image:
+
+| Database | Driver |
+|----------|--------|
+| PostgreSQL | `postgresql-42.7.15.jar` |
+| Microsoft SQL Server | `mssql-jdbc-13.6.3.jre8.jar` |
+| Oracle | `ojdbc8-23.26.4.0.0.jar` |
+
+For other databases, such as MySQL or IBM Db2, build a custom image from `cleodev/harmony` that copies the driver jar into `/opt/versalex/lib/ext`. The jar must be readable by the container user (`cleosvc`, UID/GID 711), for example `COPY --chown=711:711 mysql-connector-j.jar /opt/versalex/lib/ext/`. Files copied into a running pod are lost when the pod restarts.
+
 ### Access to cleo.com
 
 Each Harmony container verifies the enterprise license at startup. To do this, `https://license.cleo.com` must be accessible from the container.

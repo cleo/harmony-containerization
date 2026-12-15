@@ -4,6 +4,9 @@
 global:
   # Target namespace for all resources
   namespace: harmony
+  # Pod securityContext (runAsUser, runAsGroup, ...). Empty uses the image default user.
+  # Use the same value in harmony-run. See values.example.yaml.
+  podSecurityContext: {}
 
 # Harmony initialization job configuration
 harmonyInit:
@@ -35,6 +38,9 @@ harmonyInit:
     systemName: System1
     # CLEO_SECRETS_MOUNT_POINT: the location where secrets will be mounted
     secretsMountPoint: /var/secrets
+    # CLEO_UMASK: permissions mask for files Harmony creates (quoted, e.g. "0002").
+    # Empty uses the image default (0022).
+    umask: ""
 
   # Volume configuration for secrets
   volumes:
